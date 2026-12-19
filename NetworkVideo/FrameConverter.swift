@@ -162,7 +162,7 @@ final class FrameConverter {
         preparePools(for: PoolSignature(layout: layout, width: width, height: height))
         var buffers: [CVPixelBuffer] = []
         for plane in layout.planes(width: width, height: height, stride: stride) {
-            let buffer = try makeBuffer(from: stagingPool(for: plane))
+            let buffer = try Self.makeBuffer(from: stagingPool(for: plane))
             CVPixelBufferLockBaseAddress(buffer, [])
             defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
             guard let destination = CVPixelBufferGetBaseAddress(buffer) else {
@@ -186,7 +186,8 @@ final class FrameConverter {
     /// - Throws: A ``FrameConversionError`` when a buffer, texture, or the GPU is unavailable.
     func convert(_ staged: StagedFrame) throws(FrameConversionError) -> CVPixelBuffer {
         preparePools(for: PoolSignature(layout: staged.layout, width: staged.width, height: staged.height))
-        let output = try makeBuffer(from: outputPoolForCurrentSignature(width: staged.width, height: staged.height))
+        let output = try Self.makeBuffer(
+            from: outputPoolForCurrentSignature(width: staged.width, height: staged.height))
         let planeFormats = staged.layout.planes(width: staged.width, height: staged.height, stride: 0)
         var held: [CVMetalTexture] = []
         var textures: [any MTLTexture] = []
@@ -285,7 +286,7 @@ final class FrameConverter {
     ///   - height: The buffers' height.
     /// - Returns: The pool.
     /// - Throws: A ``FrameConversionError`` when Core Video refuses.
-    private static func makePool(format: OSType, width: Int, height: Int) throws(FrameConversionError)
+    static func makePool(format: OSType, width: Int, height: Int) throws(FrameConversionError)
         -> CVPixelBufferPool
     {
         let attributes: [String: Any] = [
@@ -306,7 +307,7 @@ final class FrameConverter {
     /// - Parameter pool: The pool.
     /// - Returns: The buffer.
     /// - Throws: A ``FrameConversionError`` when Core Video refuses.
-    private func makeBuffer(from pool: CVPixelBufferPool) throws(FrameConversionError) -> CVPixelBuffer {
+    static func makeBuffer(from pool: CVPixelBufferPool) throws(FrameConversionError) -> CVPixelBuffer {
         var buffer: CVPixelBuffer?
         let status = CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &buffer)
         guard status == kCVReturnSuccess, let buffer else { throw .pixelBufferUnavailable(status) }

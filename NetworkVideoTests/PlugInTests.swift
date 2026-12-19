@@ -67,7 +67,7 @@ struct PlugInTests {
         discovery.stop()
         let registered = inputs.inputs
         #expect(registered.map(\.id.rawValue) == ["ndi:STUDIO (Camera 2)", "ndi:STUDIO (Slides)"])
-        #expect(registered.map(\.name) == ["STUDIO (Camera 2)", "STUDIO (Slides)"])
+        #expect(registered.map(\.name) == ["Camera 2 (STUDIO)", "Slides (STUDIO)"])
         #expect(registered.allSatisfy { $0.kind == .network && $0.media == [.video, .audio] })
         let events = await recorder.finish()
         #expect(events.filter { $0.name == "input.discovered" }.count == 2)
@@ -91,7 +91,7 @@ struct PlugInTests {
         #expect(disconnected.group == .event)
         #expect(disconnected.params?["kind"] == .string("network"))
         #expect(disconnected.params?["id"] == .string("ndi:A (1)"))
-        #expect(disconnected.params?["name"] == .string("A (1)"))
+        #expect(disconnected.params?["name"] == .string("1 (A)"))
         let connected = try #require(events.first { $0.name == "device.connected" })
         #expect(connected.params?["id"] == .string("ndi:B (1)"))
         let order = events.map(\.name).filter { $0.hasPrefix("device.") }
@@ -155,7 +155,7 @@ struct PlugInTests {
     func startWithoutReceiver() async {
         let input = NetworkInput(
             source: source("STUDIO (Cam)"), runtime: emptyRuntime, clock: TestClock(), eventBus: EventBus())
-        await #expect(throws: ReceiveError.receiverUnavailable(source: "STUDIO (Cam)")) {
+        await #expect(throws: ReceiveError.receiverUnavailable(source: "Cam (STUDIO)")) {
             try await input.start()
         }
         await input.stop()

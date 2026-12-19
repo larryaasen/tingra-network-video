@@ -20,6 +20,22 @@ struct DiscoveryTests {
         #expect(source("STUDIO-MAC (Camera 2)").inputID.rawValue == "ndi:STUDIO-MAC (Camera 2)")
     }
 
+    @Test(
+        "A source is shown with its own name first, and one not in NDI's form as it is",
+        arguments: [
+            ("STUDIO-MAC (Camera 2)", "Camera 2 (STUDIO-MAC)"),
+            ("STUDIO-MAC.LOCAL (Camera (wide))", "Camera (wide) (STUDIO-MAC.LOCAL)"),
+            ("STUDIO ()", "STUDIO ()"),
+            (" (Camera)", " (Camera)"),
+            ("Camera", "Camera"),
+            ("STUDIO (Camera", "STUDIO (Camera"),
+            ("", ""),
+        ])
+    func displayName(name: String, shown: String) {
+        #expect(source(name).displayName == shown)
+        #expect(source(name).inputID.rawValue == "ndi:" + name)
+    }
+
     @Test("A change lists arrivals and departures by name, sorted")
     func change() {
         let change = SourceListChange.between(

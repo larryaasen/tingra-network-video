@@ -45,8 +45,8 @@ enum ReceiveError: Error, Equatable, CustomStringConvertible {
 /// The receiver and everything NDI hands over stay on the thread.
 final class ReceiverSession: Sendable {
     /// The longest one capture call waits, in milliseconds. A return at the
-    /// timeout does nothing but let the thread see a stop request or a held
-    /// item come due sooner.
+    /// timeout does nothing but let the thread see a stop request, a new tally,
+    /// or a held item come due sooner.
     static let captureTimeoutMilliseconds: UInt32 = 100
 
     /// The name receivers show the sender, so its operator sees who is watching.
@@ -75,6 +75,8 @@ final class ReceiverSession: Sendable {
         let eventBus: EventBus
         /// Whether received samples are full scale (Decision 68), read per frame.
         let takesFullScale: @Sendable () -> Bool
+        /// The input's latest tally, read between captures (Decision 63).
+        let tally: @Sendable () -> InputTally
         /// Hands a stamped frame to the input's stream.
         let deliverVideo: @Sendable (CapturedFrame) -> Void
         /// Hands a stamped audio buffer to the input's stream.
@@ -127,13 +129,15 @@ final class ReceiverSession: Sendable {
         }
         let api = configuration.runtime.api
         guard let receiver = Self.makeReceiver(api: api, source: configuration.source) else {
-            started.resume(throwing: ReceiveError.receiverUnavailable(source: configuration.source.name))
+            started.resume(throwing: ReceiveError.receiverUnavailable(source: configuration.source.displayName))
             return
         }
         defer { api.recv_destroy?(receiver) }
+        var tally = TallyReporter()
         started.resume()
         var loop = ReceiveLoop(configuration: configuration, converter: converter)
         while !stopRequested.load(ordering: .relaxed) {
+            tally.report(configuration.tally(), to: receiver, api: api)
             loop.receiveNext(from: receiver)
         }
     }
@@ -323,7 +327,7 @@ private struct ReceiveLoop {
                 "id": .string(configuration.inputID.rawValue),
                 "fourCC": .string(VideoLayout.name(of: fourCC)),
                 "message": .string(
-                    "\(configuration.source.name) sent video in a format Tingra Network Video does not take "
+                    "\(configuration.source.displayName) sent video in a format Tingra Network Video does not take "
                         + "(\(VideoLayout.name(of: fourCC))). Its frames are dropped."),
             ])
     }

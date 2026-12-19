@@ -31,9 +31,32 @@ final class TestClock: EngineClock {
         seconds.withLock { $0 = value }
     }
 
-    /// No ticks: nothing under test paces itself.
+    /// The tick times every stream plays, in seconds.
+    private let ticks: [Double]
+
+    /// The streams handed out, kept open as a real clock's are.
+    private let openTicks = Mutex<[AsyncStream<CMTime>.Continuation]>([])
+
+    /// Creates a clock.
+    ///
+    /// - Parameter ticks: The tick times every stream plays at once and then
+    ///   stays open, in seconds. With none, a stream ends at once.
+    init(ticks: [Double] = []) {
+        self.ticks = ticks
+    }
+
+    /// The scripted ticks.
     func tick(every duration: CMTime) -> AsyncStream<CMTime> {
-        AsyncStream { $0.finish() }
+        let (stream, continuation) = AsyncStream.makeStream(of: CMTime.self)
+        guard !ticks.isEmpty else {
+            continuation.finish()
+            return stream
+        }
+        for tick in ticks {
+            continuation.yield(CMTime(seconds: tick, preferredTimescale: 1_000_000_000))
+        }
+        openTicks.withLock { $0.append(continuation) }
+        return stream
     }
 }
 
@@ -84,6 +107,40 @@ struct DiscardingOutputRegistry: OutputRegistering {
     func register(_ provider: any RecordingServiceProvider) async throws {}
 }
 
+/// An output registry that records the streaming providers registered, or
+/// refuses every one.
+final class RecordingOutputRegistry: OutputRegistering {
+    /// Why a registration is refused.
+    struct Refusal: Error {}
+
+    /// Whether to refuse every provider.
+    private let refuses: Bool
+
+    /// The streaming providers registered, in order.
+    private let registered = Mutex<[any StreamingServiceProvider]>([])
+
+    /// Creates a registry.
+    ///
+    /// - Parameter refuses: Whether to refuse every provider.
+    init(refuses: Bool = false) {
+        self.refuses = refuses
+    }
+
+    /// Records or refuses a streaming provider.
+    func register(_ provider: any StreamingServiceProvider) async throws {
+        if refuses { throw Refusal() }
+        registered.withLock { $0.append(provider) }
+    }
+
+    /// Accepts a recording provider.
+    func register(_ provider: any RecordingServiceProvider) async throws {}
+
+    /// The streaming providers registered, in order.
+    var providers: [any StreamingServiceProvider] {
+        registered.withLock { $0 }
+    }
+}
+
 /// An effect registry that accepts and keeps nothing.
 struct DiscardingEffectRegistry: EffectRegistering {
     /// Accepts an audio effect provider.
@@ -104,10 +161,14 @@ struct DiscardingToolRegistry: ToolRegistering {
 ///   - inputs: The input registry.
 ///   - eventBus: The bus.
 ///   - clock: The clock.
+///   - outputs: The output registry.
 /// - Returns: The context.
-func makeContext(inputs: RecordingInputRegistry, eventBus: EventBus, clock: TestClock = TestClock()) -> PlugInContext {
+func makeContext(
+    inputs: RecordingInputRegistry, eventBus: EventBus, clock: TestClock = TestClock(),
+    outputs: any OutputRegistering = DiscardingOutputRegistry()
+) -> PlugInContext {
     PlugInContext(
-        eventBus: eventBus, clock: clock, inputs: inputs, outputs: DiscardingOutputRegistry(),
+        eventBus: eventBus, clock: clock, inputs: inputs, outputs: outputs,
         effects: DiscardingEffectRegistry(), tools: DiscardingToolRegistry())
 }
 
@@ -178,6 +239,120 @@ final class ScriptedFinder: SourceFinder {
     /// The list taken last.
     func currentSources() -> [NetworkSource] {
         current
+    }
+}
+
+/// What a ``ScriptedSender`` was handed, shared with the test.
+final class SenderLog: Sendable {
+    /// One call on a sender.
+    enum Call: Equatable, Sendable {
+        /// The sender was made, with its name and frame rate.
+        case made(name: String, frameRate: Int)
+        /// A frame was sent: its size, and whether the frame before it could
+        /// still be read during the call.
+        case video(width: Int, height: Int, previousIsReadable: Bool?)
+        /// Sound was sent.
+        case audio(SentAudio)
+        /// The last frame was waited for, and whether it could still be read.
+        case finishedVideo(lastIsReadable: Bool?)
+        /// The sender was freed.
+        case freed
+    }
+
+    /// The calls so far.
+    private let recorded = Mutex<[Call]>([])
+
+    /// Yields a value per call, so a test waits for calls rather than time.
+    private let arrivals: AsyncStream<Void>
+
+    /// The sender's side of ``arrivals``.
+    private let arrivalContinuation: AsyncStream<Void>.Continuation
+
+    /// Creates an empty log.
+    init() {
+        (arrivals, arrivalContinuation) = AsyncStream.makeStream(of: Void.self)
+    }
+
+    /// Records a call.
+    ///
+    /// - Parameter call: The call.
+    func record(_ call: Call) {
+        recorded.withLock { $0.append(call) }
+        arrivalContinuation.yield()
+    }
+
+    /// The calls so far, in order.
+    var calls: [Call] {
+        recorded.withLock { $0 }
+    }
+
+    /// Waits until the calls satisfy a condition.
+    ///
+    /// - Parameter condition: The condition.
+    func wait(until condition: ([Call]) -> Bool) async {
+        if condition(calls) { return }
+        for await _ in arrivals where condition(calls) { return }
+    }
+}
+
+/// A sender that records what it is handed, named as NDI names one on a
+/// computer called STUDIO.
+final class ScriptedSender: ProgramSender {
+    /// Where calls are recorded.
+    private let log: SenderLog
+
+    /// The frame last sent, watched but not kept alive.
+    private weak var lastPicture: ProgramPicture?
+
+    /// Whether any frame was sent.
+    private var hasSentVideo = false
+
+    /// The full name.
+    let sourceName: String?
+
+    /// The receivers connected.
+    let connectionCount: Int
+
+    /// The tally receivers report.
+    let tally: SentTally
+
+    /// Creates a sender.
+    ///
+    /// - Parameters:
+    ///   - name: The source name.
+    ///   - frameRate: The frame rate.
+    ///   - receivers: The receivers connected.
+    ///   - tally: The tally receivers report.
+    ///   - log: Where calls are recorded.
+    init(name: String, frameRate: Int, receivers: Int = 0, tally: SentTally = SentTally(), log: SenderLog) {
+        self.log = log
+        self.tally = tally
+        sourceName = "STUDIO (\(name))"
+        connectionCount = receivers
+        log.record(.made(name: name, frameRate: frameRate))
+    }
+
+    /// Records the sender's end.
+    deinit {
+        log.record(.freed)
+    }
+
+    /// Records a frame.
+    func sendVideo(_ picture: ProgramPicture) {
+        let previousIsReadable = hasSentVideo ? lastPicture != nil : nil
+        hasSentVideo = true
+        lastPicture = picture
+        log.record(.video(width: picture.width, height: picture.height, previousIsReadable: previousIsReadable))
+    }
+
+    /// Records the wait for the last frame.
+    func finishVideo() {
+        log.record(.finishedVideo(lastIsReadable: hasSentVideo ? lastPicture != nil : nil))
+    }
+
+    /// Records sound.
+    func sendAudio(_ audio: SentAudio) {
+        log.record(.audio(audio))
     }
 }
 

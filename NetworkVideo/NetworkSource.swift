@@ -22,6 +22,20 @@ struct NetworkSource: Hashable, Sendable {
     /// The source's full NDI name, e.g. `STUDIO-MAC (Camera 2)`.
     let name: String
 
+    /// The name Tingra shows: the source's own name first, then its computer's,
+    /// e.g. `Camera 2 (STUDIO-MAC)`. Lists cut a long name at its end, so this
+    /// order keeps the part that tells one computer's sources apart. Only
+    /// shown: the id and everything handed to NDI keep NDI's own order.
+    ///
+    /// A name not in NDI's form, or with either part empty, is shown as it is.
+    var displayName: String {
+        guard name.hasSuffix(")"), let opening = name.firstRange(of: " (") else { return name }
+        let computer = name[..<opening.lowerBound]
+        let ownName = name[opening.upperBound...].dropLast()
+        guard !computer.isEmpty, !ownName.isEmpty else { return name }
+        return "\(ownName) (\(computer))"
+    }
+
     /// NDI's address for the source, handed back to NDI when connecting so it
     /// need not look the source up again. Opaque, and never shown.
     let urlAddress: String?

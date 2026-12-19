@@ -89,6 +89,9 @@ final class SourceDiscovery: Sendable {
     /// Makes the finder, on the discovery thread.
     private let makeFinder: @Sendable () -> (any SourceFinder)?
 
+    /// The sources this process sends, left out of every list.
+    private let ownSources: OwnSources
+
     /// The first round's bound.
     private let firstRoundTimeout: UInt32
 
@@ -102,14 +105,17 @@ final class SourceDiscovery: Sendable {
     /// Creates discovery over a finder factory.
     ///
     /// - Parameters:
+    ///   - ownSources: The sources this process sends, which are never listed.
     ///   - firstRoundTimeout: The first round's bound, in milliseconds.
     ///   - waitTimeout: Each later wait's timeout, in milliseconds.
     ///   - makeFinder: Makes the finder; called once, on the discovery thread.
     init(
+        ownSources: OwnSources = OwnSources(),
         firstRoundTimeout: UInt32 = SourceDiscovery.firstRoundMilliseconds,
         waitTimeout: UInt32 = SourceDiscovery.waitMilliseconds,
         makeFinder: @escaping @Sendable () -> (any SourceFinder)?
     ) {
+        self.ownSources = ownSources
         self.firstRoundTimeout = firstRoundTimeout
         self.waitTimeout = waitTimeout
         self.makeFinder = makeFinder
@@ -161,11 +167,11 @@ final class SourceDiscovery: Sendable {
             return
         }
         _ = finder.waitForChange(timeoutMilliseconds: firstRoundTimeout)
-        var known = SourceListChange.between([], finder.currentSources()).arrived
+        var known = SourceListChange.between([], ownSources.visible(in: finder.currentSources())).arrived
         first.resume(returning: Started(initial: known, changes: changes))
         while !stopRequested.load(ordering: .relaxed) {
             guard finder.waitForChange(timeoutMilliseconds: waitTimeout) else { continue }
-            let current = finder.currentSources()
+            let current = ownSources.visible(in: finder.currentSources())
             let change = SourceListChange.between(known, current)
             known = SourceListChange.between([], current).arrived
             if !change.isEmpty {
