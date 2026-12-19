@@ -1,0 +1,10 @@
+.DS_Store
+.build/
+build/
+DerivedData/
+xcuserdata/
+UserInterfaceState.xcuserstate
+# The link to the local development SDK, made by scripts/use-local-sdk.sh.
+Dependencies/
+# Per-developer signing settings (a Team ID is personal to whoever builds).
+Local.xcconfig

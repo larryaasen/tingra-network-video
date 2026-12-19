@@ -1,0 +1,393 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		4E5600000000000000000101 /* TingraPlugInSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 4E5600000000000000000501 /* TingraPlugInSDK */; };
+		4E5600000000000000000102 /* TingraPlugInSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 4E5600000000000000000502 /* TingraPlugInSDK */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		4E5600000000000000000201 /* NetworkVideo.tingraplugin */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NetworkVideo.tingraplugin; sourceTree = BUILT_PRODUCTS_DIR; };
+		4E5600000000000000000202 /* NetworkVideoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NetworkVideoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		4E5600000000000000000203 /* module.modulemap */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.module-map"; path = module.modulemap; sourceTree = "<group>"; };
+		4E5600000000000000000204 /* include */ = {isa = PBXFileReference; lastKnownFileType = folder; path = include; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		4E5600000000000000000301 /* Exceptions for "NetworkVideo" folder in "NetworkVideo" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 4E5600000000000000000601 /* NetworkVideo */;
+		};
+		4E5600000000000000000302 /* Exceptions for "NetworkVideo" folder in "NetworkVideoTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 4E5600000000000000000602 /* NetworkVideoTests */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		4E5600000000000000000401 /* NetworkVideo */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				4E5600000000000000000301 /* Exceptions for "NetworkVideo" folder in "NetworkVideo" target */,
+				4E5600000000000000000302 /* Exceptions for "NetworkVideo" folder in "NetworkVideoTests" target */,
+			);
+			path = NetworkVideo;
+			sourceTree = "<group>";
+		};
+		4E5600000000000000000402 /* NetworkVideoTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = NetworkVideoTests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4E5600000000000000000701 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4E5600000000000000000101 /* TingraPlugInSDK in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E5600000000000000000702 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4E5600000000000000000102 /* TingraPlugInSDK in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4E5600000000000000000801 = {
+			isa = PBXGroup;
+			children = (
+				4E5600000000000000000401 /* NetworkVideo */,
+				4E5600000000000000000402 /* NetworkVideoTests */,
+				4E5600000000000000000803 /* NDI */,
+				4E5600000000000000000802 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		4E5600000000000000000802 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				4E5600000000000000000201 /* NetworkVideo.tingraplugin */,
+				4E5600000000000000000202 /* NetworkVideoTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		4E5600000000000000000803 /* NDI */ = {
+			isa = PBXGroup;
+			children = (
+				4E5600000000000000000203 /* module.modulemap */,
+				4E5600000000000000000204 /* include */,
+			);
+			path = NDI;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4E5600000000000000000601 /* NetworkVideo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4E5600000000000000000A02 /* Build configuration list for PBXNativeTarget "NetworkVideo" */;
+			buildPhases = (
+				4E5600000000000000000901 /* Sources */,
+				4E5600000000000000000701 /* Frameworks */,
+				4E5600000000000000000903 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4E5600000000000000000401 /* NetworkVideo */,
+			);
+			name = NetworkVideo;
+			packageProductDependencies = (
+				4E5600000000000000000501 /* TingraPlugInSDK */,
+			);
+			productName = NetworkVideo;
+			productReference = 4E5600000000000000000201 /* NetworkVideo.tingraplugin */;
+			productType = "com.apple.product-type.bundle";
+		};
+		4E5600000000000000000602 /* NetworkVideoTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4E5600000000000000000A03 /* Build configuration list for PBXNativeTarget "NetworkVideoTests" */;
+			buildPhases = (
+				4E5600000000000000000902 /* Sources */,
+				4E5600000000000000000702 /* Frameworks */,
+				4E5600000000000000000904 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4E5600000000000000000401 /* NetworkVideo */,
+				4E5600000000000000000402 /* NetworkVideoTests */,
+			);
+			name = NetworkVideoTests;
+			packageProductDependencies = (
+				4E5600000000000000000502 /* TingraPlugInSDK */,
+			);
+			productName = NetworkVideoTests;
+			productReference = 4E5600000000000000000202 /* NetworkVideoTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4E5600000000000000000B01 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2720;
+				LastUpgradeCheck = 2720;
+			};
+			buildConfigurationList = 4E5600000000000000000A01 /* Build configuration list for PBXProject "NetworkVideo" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 4E5600000000000000000801;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				4E5600000000000000000C01 /* XCLocalSwiftPackageReference "Dependencies/TingraPlugInSDK" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 4E5600000000000000000802 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				4E5600000000000000000601 /* NetworkVideo */,
+				4E5600000000000000000602 /* NetworkVideoTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4E5600000000000000000903 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E5600000000000000000904 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4E5600000000000000000901 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4E5600000000000000000902 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		4E5600000000000000000D01 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/NDI";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		4E5600000000000000000D02 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/NDI";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		4E5600000000000000000D03 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = NetworkVideo/Info.plist;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Larry Aasen. NDI® is a registered trademark of Vizrt NDI AB.";
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Bundles";
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.moonwink.tingra.networkvideo;
+				PRODUCT_MODULE_NAME = NetworkVideo;
+				PRODUCT_NAME = NetworkVideo;
+				SKIP_INSTALL = YES;
+				WRAPPER_EXTENSION = tingraplugin;
+			};
+			name = Debug;
+		};
+		4E5600000000000000000D04 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = NetworkVideo/Info.plist;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Larry Aasen. NDI® is a registered trademark of Vizrt NDI AB.";
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Bundles";
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.moonwink.tingra.networkvideo;
+				PRODUCT_MODULE_NAME = NetworkVideo;
+				PRODUCT_NAME = NetworkVideo;
+				SKIP_INSTALL = YES;
+				WRAPPER_EXTENSION = tingraplugin;
+			};
+			name = Release;
+		};
+		4E5600000000000000000D05 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.moonwink.tingra.networkvideo.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		4E5600000000000000000D06 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.moonwink.tingra.networkvideo.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4E5600000000000000000A01 /* Build configuration list for PBXProject "NetworkVideo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4E5600000000000000000D01 /* Debug */,
+				4E5600000000000000000D02 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4E5600000000000000000A02 /* Build configuration list for PBXNativeTarget "NetworkVideo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4E5600000000000000000D03 /* Debug */,
+				4E5600000000000000000D04 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4E5600000000000000000A03 /* Build configuration list for PBXNativeTarget "NetworkVideoTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4E5600000000000000000D05 /* Debug */,
+				4E5600000000000000000D06 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		4E5600000000000000000C01 /* XCLocalSwiftPackageReference "Dependencies/TingraPlugInSDK" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Dependencies/TingraPlugInSDK;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4E5600000000000000000501 /* TingraPlugInSDK */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4E5600000000000000000C01 /* XCLocalSwiftPackageReference "Dependencies/TingraPlugInSDK" */;
+			productName = TingraPlugInSDK;
+		};
+		4E5600000000000000000502 /* TingraPlugInSDK */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4E5600000000000000000C01 /* XCLocalSwiftPackageReference "Dependencies/TingraPlugInSDK" */;
+			productName = TingraPlugInSDK;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 4E5600000000000000000B01 /* Project object */;
+}

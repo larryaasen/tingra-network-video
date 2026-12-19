@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>Tingra Network Video</string>
+	<key>NSPrincipalClass</key>
+	<string>NetworkVideo.NetworkVideoPlugIn</string>
+	<key>com.moonwink.tingra.plug-in.id</key>
+	<string>com.moonwink.tingra.networkvideo</string>
+	<key>com.moonwink.tingra.plug-in.kit-version</key>
+	<string>0.1.0</string>
+</dict>
+</plist>

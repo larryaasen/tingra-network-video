@@ -1,0 +1,4 @@
+module CNDI [system] {
+    header "include/Processing.NDI.Lib.h"
+    export *
+}

@@ -1,0 +1,59 @@
+Tingra Network Video is licensed in two parts. Part 1 covers this repository's
+own code. Part 2 carries the terms of NDI's SDK license that bind any
+distribution of software built with the NDI® SDK. Both parts apply.
+
+===============================================================================
+Part 1: MIT License (this repository's code)
+===============================================================================
+
+Copyright © 2026 Larry Aasen.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The headers in NDI/include are NDI's, each under the MIT license stated at its
+top, which applies to that file only:
+
+Copyright (C) 2023-2026 Vizrt NDI AB. All rights reserved.
+
+===============================================================================
+Part 2: NDI® SDK terms (section 3d of NDI's SDK license)
+===============================================================================
+
+This software uses the NDI® SDK and works with NDI's runtime, which it does not
+include: NDI's runtime is installed separately from https://ndi.video. NDI's
+SDK license, at http://ndi.link/ndisdk_license, requires that any distribution
+of software built with the SDK pass on the following terms. By using or
+redistributing this software you agree to them:
+
+1. You may not modify, reverse engineer, decompile, or disassemble NDI's SDK,
+   NDI's runtime, or the NDI protocols, except as applicable law expressly
+   permits.
+2. You may not work around any technical limitation in NDI's SDK or runtime.
+3. You must keep every copyright, trademark, and other notice of NDI's intact.
+4. NDI provides its SDK and runtime "as is". To the extent the law allows, NDI
+   disclaims all warranties, express or implied, and is not liable for any
+   damages arising from their use.
+5. You must comply with all applicable export laws and regulations.
+6. NDI's copyright notice applies to NDI's software: Copyright (C) 2023-2026
+   Vizrt NDI AB. All rights reserved.
+
+Where these terms and NDI's SDK license differ, NDI's SDK license governs.
+
+NDI® is a registered trademark of Vizrt NDI AB. Tingra Network Video is NDI®
+compatible. It is not affiliated with, sponsored by, or tested by Vizrt NDI AB.
