@@ -14,8 +14,12 @@ import TingraPlugInKit
 /// started (PLUGINS.md, Decision 62).
 ///
 /// The session hands frames to its destinations one after another, so nothing
-/// here waits for NDI: each send only queues for the ``SenderSession``'s
+/// in a send waits for NDI: each only queues for the ``SenderSession``'s
 /// thread. NDI has no server to lose, so ``events`` never reports a loss.
+///
+/// Starts and stops run one at a time, in the order asked for, because NDI
+/// allows a name once on a computer: a start must find the sender before it
+/// freed, and a stop must not return while one is still being freed.
 final class NetworkOutputService: StreamingService {
     /// The service's connection events: none, ever. Finishes at ``stop()``.
     let events: AsyncStream<StreamingServiceEvent>
@@ -34,18 +38,10 @@ final class NetworkOutputService: StreamingService {
         /// The running session, while started.
         var session: SenderSession?
         /// Counts every start and stop, so a start overtaken by a later call
-        /// frees the sender it made.
+        /// makes no sender, or frees the one it made.
         var generation = 0
-
-        /// Takes the running session out and begins a new generation.
-        ///
-        /// - Returns: The session to stop, if any, and the new generation.
-        mutating func supersede() -> (session: SenderSession?, generation: Int) {
-            let taken = session
-            session = nil
-            generation += 1
-            return (taken, generation)
-        }
+        /// The start or stop asked for last. The next one waits for it.
+        var last: Task<Void, any Error>?
     }
 
     /// Creates a service that has not started.
@@ -64,19 +60,48 @@ final class NetworkOutputService: StreamingService {
     ///   cannot send under it.
     func start(to destination: Destination) async throws {
         let name = try NetworkOutputProvider.sourceName(from: destination.url)
-        let (previous, generation) = state.withLock { $0.supersede() }
-        await previous?.stop()
-        let session = try await SenderSession.start(name: name, configuration: configuration)
-        let isCurrent = state.withLock { state in
-            guard state.generation == generation else { return false }
-            state.session = session
-            return true
-        }
-        guard isCurrent else {
-            await session.stop()
-            throw StreamingServiceError.connectionRejected(
+        try await replaceSession { generation in
+            let overtaken = StreamingServiceError.connectionRejected(
                 "The NDI® output “\(name)” was stopped before it finished starting. Start it again.")
+            guard self.state.withLock({ $0.generation == generation }) else { throw overtaken }
+            let session = try await SenderSession.start(name: name, configuration: self.configuration)
+            let isCurrent = self.state.withLock { state in
+                guard state.generation == generation else { return false }
+                state.session = session
+                return true
+            }
+            guard isCurrent else {
+                await session.stop()
+                throw overtaken
+            }
         }
+    }
+
+    /// Stops the running session, then starts what replaces it, once every
+    /// start and stop asked for earlier has finished.
+    ///
+    /// The work has a task of its own, so a canceled caller cannot leave the
+    /// name taken. Sends stop reaching the running session at once.
+    ///
+    /// - Parameter start: Starts the replacement; handed the generation it
+    ///   belongs to.
+    /// - Throws: What `start` throws.
+    private func replaceSession(with start: @escaping @Sendable (_ generation: Int) async throws -> Void) async throws {
+        let work = state.withLock { state in
+            let previous = state.last
+            let session = state.session
+            state.session = nil
+            state.generation += 1
+            let generation = state.generation
+            let work = Task {
+                _ = await previous?.result
+                await session?.stop()
+                try await start(generation)
+            }
+            state.last = work
+            return work
+        }
+        try await work.value
     }
 
     /// Queues a program frame. Dropped while not started.
@@ -98,7 +123,7 @@ final class NetworkOutputService: StreamingService {
     ///
     /// - Returns: The statistics.
     func statistics() async -> StreamingStatistics {
-        let delivery = state.withLock { $0.session }?.delivery()
+        let delivery = await state.withLock { $0.session }?.delivery()
         return StreamingStatistics(
             bytesSent: 0, bytesPerSecond: 0, framesPerSecond: delivery?.framesPerSecond ?? 0,
             connectedReceivers: delivery?.receivers ?? 0, countsBytes: false)
@@ -106,8 +131,8 @@ final class NetworkOutputService: StreamingService {
 
     /// Frees NDI's sender and finishes ``events``. Safe to call more than once.
     func stop() async {
-        let (session, _) = state.withLock { $0.supersede() }
-        await session?.stop()
+        // Starting nothing in its place, it has nothing to throw.
+        try? await replaceSession { _ in }
         eventContinuation.finish()
     }
 }

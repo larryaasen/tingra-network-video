@@ -7,12 +7,14 @@
 //  SPDX-License-Identifier: MIT
 //
 
+import AudioToolbox
 import CoreMedia
 import TingraPlugInKit
 
 /// What waits for an NDI output's thread: the newest frame only, and about a
 /// second of sound, so a stalled output holds a bounded amount of memory and
-/// never falls further behind.
+/// never falls further behind. Callers waiting for the thread's latest count
+/// wait here too.
 struct SendQueue: Sendable {
     /// The most sound held, in seconds.
     static let audioSeconds = 1.0
@@ -23,6 +25,8 @@ struct SendQueue: Sendable {
         let audio: [CapturedAudio]
         /// The newest frame, if one waits.
         let frame: CapturedFrame?
+        /// The callers to answer once the thread has counted.
+        let counts: [CheckedContinuation<Void, Never>]
     }
 
     /// Whether the session is asked to end.
@@ -33,6 +37,9 @@ struct SendQueue: Sendable {
 
     /// The sound not taken yet, oldest first.
     private var audio: [CapturedAudio] = []
+
+    /// The callers waiting for the thread to count.
+    private var counts: [CheckedContinuation<Void, Never>] = []
 
     /// Adds a frame, replacing one that waits.
     ///
@@ -52,24 +59,37 @@ struct SendQueue: Sendable {
         }
     }
 
+    /// Adds a caller to answer once the thread has counted.
+    ///
+    /// - Parameter count: Resumed by whoever takes it.
+    mutating func add(_ count: CheckedContinuation<Void, Never>) {
+        counts.append(count)
+    }
+
     /// Takes everything that waits.
     ///
     /// - Returns: What waited, or nil when nothing did.
     mutating func take() -> Batch? {
-        guard frame != nil || !audio.isEmpty else { return nil }
-        let batch = Batch(audio: audio, frame: frame)
+        guard frame != nil || !audio.isEmpty || !counts.isEmpty else { return nil }
+        let batch = Batch(audio: audio, frame: frame, counts: counts)
         audio = []
         frame = nil
+        counts = []
         return batch
     }
 
-    /// How long a buffer plays, or zero when it does not say.
+    /// How long a buffer plays, or zero when it does not say. Counted from its
+    /// samples, because sound moved onto a stream's timeline carries the whole
+    /// buffer's duration as each sample's.
     ///
     /// - Parameter buffer: The sound.
     /// - Returns: The seconds.
     private static func seconds(of buffer: CapturedAudio) -> Double {
-        let duration = CMSampleBufferGetDuration(buffer.sampleBuffer)
-        return duration.isNumeric ? duration.seconds : 0
+        guard let description = CMSampleBufferGetFormatDescription(buffer.sampleBuffer),
+            let format = CMAudioFormatDescriptionGetStreamBasicDescription(description)?.pointee,
+            format.mSampleRate > 0
+        else { return 0 }
+        return Double(CMSampleBufferGetNumSamples(buffer.sampleBuffer)) / format.mSampleRate
     }
 }
 

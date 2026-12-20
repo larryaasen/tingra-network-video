@@ -18,8 +18,8 @@ import TingraPlugInKit
 ///
 /// The stream's frames and sound are queued without waiting, so NDI can never
 /// hold up the stream's other destinations or its recording. The thread sleeps
-/// until something is queued or a stop is asked for, then hands NDI the waiting
-/// sound and the newest frame. The sender and the frame NDI is reading stay on
+/// until something is queued, a count is asked for, or a stop is, then hands NDI
+/// the waiting sound and the newest frame. The sender and the frame NDI is reading stay on
 /// the thread.
 final class SenderSession: Sendable {
     /// Makes NDI's sender for a source name and a frame rate.
@@ -115,10 +115,20 @@ final class SenderSession: Sendable {
         change { $0.add(audio) }
     }
 
-    /// What has been delivered as of now.
+    /// What has been delivered as of now. The thread counts the receivers
+    /// afresh, since one may come or go while nothing is being sent.
     ///
-    /// - Returns: The frame rate and the receivers.
-    func delivery() -> Delivery {
+    /// - Returns: The frame rate and the receivers; those last counted once the
+    ///   session is stopping.
+    func delivery() async -> Delivery {
+        await withCheckedContinuation { (counted: CheckedContinuation<Void, Never>) in
+            let isWaiting = change { queue in
+                guard !queue.isStopping else { return false }
+                queue.add(counted)
+                return true
+            }
+            if !isWaiting { counted.resume() }
+        }
         let now = configuration.clock.now.seconds
         return delivered.withLock {
             Delivery(framesPerSecond: $0.rate.framesPerSecond(at: now), receivers: $0.receivers)
@@ -139,14 +149,17 @@ final class SenderSession: Sendable {
     /// Changes the queue, then wakes the thread.
     ///
     /// - Parameter body: The change.
-    private func change(_ body: (inout SendQueue) -> Void) {
-        queue.withLock { body(&$0) }
+    /// - Returns: What the change returns.
+    private func change<Result: Sendable>(_ body: (inout SendQueue) -> Result) -> Result {
+        let result = queue.withLock { body(&$0) }
         wake.lock()
         wake.signal()
         wake.unlock()
+        return result
     }
 
-    /// Sleeps until something is queued or the session is stopping.
+    /// Sleeps until something is queued or the session is stopping. Once it is
+    /// stopping, the callers still waiting for a count are answered.
     ///
     /// - Returns: What was queued, or nil when the session is stopping.
     private func nextBatch() -> SendQueue.Batch? {
@@ -154,7 +167,10 @@ final class SenderSession: Sendable {
         defer { wake.unlock() }
         while true {
             let (isStopping, batch) = queue.withLock { ($0.isStopping, $0.take()) }
-            if isStopping { return nil }
+            if isStopping {
+                batch?.counts.forEach { $0.resume() }
+                return nil
+            }
             if let batch { return batch }
             wake.wait()
         }
@@ -207,6 +223,7 @@ final class SenderSession: Sendable {
                 if sentFrame { delivered.rate.record(at: now) }
                 delivered.receivers = receivers
             }
+            batch.counts.forEach { $0.resume() }
         }
         loop.finish()
         return fullName

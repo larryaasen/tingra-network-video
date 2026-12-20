@@ -295,6 +295,30 @@ final class SenderLog: Sendable {
     }
 }
 
+/// Holds a sending thread where a test wants it until the test lets it go.
+final class Gate: Sendable {
+    /// Whether the gate is open.
+    private let isOpen = Mutex(false)
+
+    /// Wakes the threads held.
+    private let condition = NSCondition()
+
+    /// Blocks the calling thread until the gate is open.
+    func pass() {
+        condition.lock()
+        defer { condition.unlock() }
+        while !isOpen.withLock({ $0 }) { condition.wait() }
+    }
+
+    /// Opens the gate for good.
+    func open() {
+        isOpen.withLock { $0 = true }
+        condition.lock()
+        condition.broadcast()
+        condition.unlock()
+    }
+}
+
 /// A sender that records what it is handed, named as NDI names one on a
 /// computer called STUDIO.
 final class ScriptedSender: ProgramSender {
@@ -316,6 +340,9 @@ final class ScriptedSender: ProgramSender {
     /// The tally receivers report.
     let tally: SentTally
 
+    /// Holds the sender's end, once the wait for the last frame is recorded.
+    private let ending: Gate?
+
     /// Creates a sender.
     ///
     /// - Parameters:
@@ -323,9 +350,14 @@ final class ScriptedSender: ProgramSender {
     ///   - frameRate: The frame rate.
     ///   - receivers: The receivers connected.
     ///   - tally: The tally receivers report.
+    ///   - ending: Holds the sender's end until opened, if given.
     ///   - log: Where calls are recorded.
-    init(name: String, frameRate: Int, receivers: Int = 0, tally: SentTally = SentTally(), log: SenderLog) {
+    init(
+        name: String, frameRate: Int, receivers: Int = 0, tally: SentTally = SentTally(), ending: Gate? = nil,
+        log: SenderLog
+    ) {
         self.log = log
+        self.ending = ending
         self.tally = tally
         sourceName = "STUDIO (\(name))"
         connectionCount = receivers
@@ -348,6 +380,7 @@ final class ScriptedSender: ProgramSender {
     /// Records the wait for the last frame.
     func finishVideo() {
         log.record(.finishedVideo(lastIsReadable: hasSentVideo ? lastPicture != nil : nil))
+        ending?.pass()
     }
 
     /// Records sound.

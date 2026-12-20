@@ -22,3 +22,4 @@
 - The plug-in now needs a Tingra build whose plug-in kit lets a plug-in declare settings of its own.
 - Added testSource.unavailable, and output.tally for when receivers change a sent source's tally.
 - Added tests for the test source's picture, tone, and switch, and for a name already in use.
+- Added tests for overlapping output starts and stops, sound queue length, and receiver counts.

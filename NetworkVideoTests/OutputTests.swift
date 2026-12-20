@@ -246,6 +246,83 @@ struct OutputTests {
             ])
     }
 
+    /// A service whose senders end only once a gate opens, and which, like
+    /// NDI, allows one sender at a time under the name.
+    ///
+    /// - Parameters:
+    ///   - log: Where the senders record their calls.
+    ///   - ending: Holds each sender's end.
+    /// - Returns: The service.
+    private func makeSlowToEndService(log: SenderLog, ending: Gate) -> any StreamingService {
+        NetworkOutputProvider(
+            ownSources: OwnSources(), clock: TestClock(), eventBus: EventBus(),
+            makeSender: { name, frameRate in
+                guard isFree(log) else { return nil }
+                return ScriptedSender(name: name, frameRate: frameRate, ending: ending, log: log)
+            }
+        ).makeStreamingService(configuration: StreamConfiguration(frameRate: 30))
+    }
+
+    /// Lets other tasks run as far as they can.
+    private func letOthersRun() async {
+        for _ in 0..<200 { await Task.yield() }
+    }
+
+    @Test("A start that overlaps a restart waits for the name to be free, and the last one sends")
+    func overlappingRestarts() async throws {
+        let log = SenderLog()
+        let ending = Gate()
+        let service = makeSlowToEndService(log: log, ending: ending)
+        let target = try destination()
+        try await service.start(to: target)
+        let first = Task { try await service.start(to: target) }
+        await log.wait { $0.contains(.finishedVideo(lastIsReadable: nil)) }
+        let second = Task { try await service.start(to: target) }
+        await letOthersRun()
+        ending.open()
+        await #expect(throws: StreamingServiceError.self) { try await first.value }
+        await #expect(throws: Never.self) { try await second.value }
+        #expect(!isFree(log))
+        await service.stop()
+        #expect(isFree(log))
+    }
+
+    @Test("A stop that overlaps another returns only once the sender is freed")
+    func overlappingStops() async throws {
+        let log = SenderLog()
+        let ending = Gate()
+        let service = makeSlowToEndService(log: log, ending: ending)
+        try await service.start(to: try destination())
+        let first = Task { await service.stop() }
+        await log.wait { $0.contains(.finishedVideo(lastIsReadable: nil)) }
+        let second = Task {
+            await service.stop()
+            return isFree(log)
+        }
+        await letOthersRun()
+        ending.open()
+        #expect(await second.value)
+        await first.value
+    }
+
+    @Test("A stop during a restart leaves nothing sending, and the restart throws")
+    func stopDuringRestart() async throws {
+        let log = SenderLog()
+        let ending = Gate()
+        let service = makeSlowToEndService(log: log, ending: ending)
+        let target = try destination()
+        try await service.start(to: target)
+        let restart = Task { try await service.start(to: target) }
+        await log.wait { $0.contains(.finishedVideo(lastIsReadable: nil)) }
+        let stop = Task { await service.stop() }
+        await letOthersRun()
+        ending.open()
+        await stop.value
+        #expect(isFree(log))
+        await #expect(throws: StreamingServiceError.self) { try await restart.value }
+        #expect(isFree(log))
+    }
+
     // MARK: - Picture
 
     @Test("A frame stays readable until NDI has the next one, and the last until NDI is done")
@@ -391,6 +468,21 @@ struct OutputTests {
         #expect(afterwards == nil)
     }
 
+    @Test("Sound moved onto the stream's timeline still counts at the length it plays")
+    func queueBoundsRebasedSound() throws {
+        var queue = SendQueue()
+        for _ in 0..<50 {
+            queue.add(try #require(try silence(milliseconds: 10).rebased(by: .zero)))
+        }
+        let half = queue.take()
+        #expect(half?.audio.count == 50)
+        for _ in 0..<150 {
+            queue.add(try #require(try silence(milliseconds: 10).rebased(by: .zero)))
+        }
+        let full = queue.take()
+        #expect((99...100).contains(full?.audio.count ?? 0))
+    }
+
     @Test("One buffer longer than the bound is still sent")
     func longBuffer() throws {
         var queue = SendQueue()
@@ -436,6 +528,28 @@ struct OutputTests {
         #expect(await service.statistics().framesPerSecond == 0)
         await service.stop()
         #expect(await service.statistics().connectedReceivers == 0)
+    }
+
+    @Test("A receiver that connects before anything is sent is counted")
+    func receiversWithoutMedia() async throws {
+        let service = makeService(log: SenderLog(), receivers: 2)
+        try await service.start(to: try destination())
+        let statistics = await service.statistics()
+        #expect(statistics.connectedReceivers == 2)
+        #expect(statistics.framesPerSecond == 0)
+        await service.stop()
+    }
+
+    @Test("Asking for statistics while the output stops always gets an answer")
+    func statisticsWhileStopping() async throws {
+        for _ in 0..<50 {
+            let service = makeService(log: SenderLog(), receivers: 1)
+            try await service.start(to: try destination())
+            async let asked = service.statistics()
+            async let stopped: Void = service.stop()
+            #expect((0...1).contains(await asked.connectedReceivers ?? -1))
+            await stopped
+        }
     }
 
     // MARK: - This Tingra's own sources
@@ -492,4 +606,13 @@ struct OutputTests {
         discovery.stop()
         await service.stop()
     }
+}
+
+/// Whether every sender made has been freed, so NDI would allow the name.
+///
+/// - Parameter log: Where the senders record their calls.
+/// - Returns: Whether the name is free.
+private func isFree(_ log: SenderLog) -> Bool {
+    let calls = log.calls
+    return calls.count { if case .made = $0 { true } else { false } } == calls.count { $0 == .freed }
 }
