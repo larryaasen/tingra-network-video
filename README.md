@@ -1,16 +1,41 @@
 # Tingra Network Video
 
-A plug-in for [Tingra](https://github.com/larryaasen/tingra) that brings video and sound from the local network in as Tingra inputs. It is **NDI® compatible**: every NDI source on your network appears in Tingra's sidebar under **Network**, ready to put on a shot.
+A plug-in for [Tingra](https://github.com/larryaasen/tingra) that brings video and sound from the local network in as Tingra inputs, and sends Tingra's program back out. It is **NDI® compatible**: every NDI source on your network appears in Tingra's sidebar under **Network**, ready to put on a shot, and your program can be an NDI source that any NDI receiver on the network picks up.
 
 NDI® is a registered trademark of Vizrt NDI AB. Learn about NDI at [ndi.video](https://ndi.video). Tingra Network Video is not affiliated with, sponsored by, or tested by Vizrt NDI AB.
 
 ## What it does
 
-- **Finds sources as they come and go.** Each NDI source on the network becomes a `network` input named for the source. When a source leaves, its input goes away, and when it comes back, the input returns.
+- **Finds sources as they come and go.** Each NDI source on the network becomes a `network` input named for the source, with the source's own name first: `STUDIO-MAC (Camera 2)` in other NDI apps is `Camera 2 (STUDIO-MAC)` in Tingra. When a source leaves, its input goes away, and when it comes back, the input returns.
 - **Picture and sound together.** Video arrives in the sender's best native format, including 16-bit and HDR, and is converted to Tingra's working format on the GPU. Sound is held back up to 100 ms to stay with its picture.
 - **Sound at the right level.** NDI's reference level is 20 dB below full scale, and the plug-in follows it. A sender that sends at full scale instead can be corrected with the input's **Sender Uses Full-Scale Audio** setting, off by default.
+- **Lights the source's tally.** While a source is on program in Tingra.app, its own tally light turns red. While it is only on preview, the light turns green. A source on neither has no light.
+- **Sends the program.** Add a destination from the **NDI** template, or stream to an `ndi:` URL, and the program goes out as an NDI source with its sound. Tingra shows how many receivers are connected.
 
-This release receives only. Sending Tingra's program as an NDI source, and tally, come later.
+## Send the program
+
+The destination's URL names the source. Everything after `ndi:` is the name receivers see, with your Mac's name in front: `ndi:Tingra%20Program` appears as `STUDIO-MAC (Tingra Program)`. Write a space as `%20`. There is no stream key.
+
+From the command line:
+
+```bash
+tingra-cli stream --url "ndi:Tingra%20Program" --video-generator bars --audio-generator tone
+```
+
+- **Each name can be used once on a Mac.** If another destination or app is already sending under the name, the second one does not start, and its error says to change the name.
+- **Tingra does not list its own output.** A source Tingra is sending is left out of that Tingra's Network section, so a shot cannot feed the program back into itself. Other computers, and other apps on the same Mac, still see it.
+- **NDI reports no bitrate,** so Tingra shows receivers in its place.
+- **`tingra-cli` sends the input's own size.** It does not scale the picture, so `--resolution` has no effect on an `ndi:` destination. Tingra.app sends the program at its program size.
+
+## Send a test source
+
+The plug-in can send a source of its own, so there is always something to test with. In Tingra.app, open Settings, choose **Tingra Network Video** under Plug-in Settings, and turn on **Send a Test Source**. It is off by default.
+
+The source is named `Tingra Test Bars`: 1280x720 color bars at 30 frames per second with a stripe moving across them, so a frozen picture is easy to see, and a 1 kHz tone that reads -20 dBFS in Tingra. It appears in Tingra's own Network section, and every NDI receiver on your network can see it.
+
+- **Tingra remembers the switch.** A test source left on starts again the next time Tingra opens, and stops when Tingra quits.
+- **If it does not appear,** another app on your Mac may already be sending under the same name. Tingra's log says so. Quit that app, then turn the switch off and on again.
+- **`tingra-cli` never sends it.** The switch belongs to Tingra.app.
 
 ## Requirements
 
@@ -21,7 +46,7 @@ This release receives only. Sending Tingra's program as an NDI source, and tally
   brew install --cask libndi
   ```
 
-  or download it from [ndi.video](https://ndi.video). The plug-in looks for `libndi.dylib` in the folder named by `NDI_RUNTIME_DIR_V6`, then in `/usr/local/lib`. Without the runtime, it adds no inputs and reports an error in Tingra's log that says how to install it.
+  or download it from [ndi.video](https://ndi.video). The plug-in looks for `libndi.dylib` in the folder named by `NDI_RUNTIME_DIR_V6`, then in `/usr/local/lib`. Without the runtime, it adds no inputs and no output, and reports an error in Tingra's log that says how to install it.
 
 ## Install
 

@@ -15,12 +15,6 @@ import TingraPlugInKit
 /// One received audio frame's samples, copied out of NDI's frame and brought to
 /// Tingra's level, waiting in the receive buffer to be stamped and handed on.
 struct ReceivedAudio: Equatable, Sendable {
-    /// What a received sample is divided by: NDI puts a sample of 1.0 at its
-    /// reference level with 20 dB of headroom above it, where Tingra puts full
-    /// scale at 1.0, so 1.0 from NDI is −20 dBFS here (PLUGINS.md, Decision 61;
-    /// the SMPTE row of https://docs.ndi.video/all/developing-with-ndi/sdk/frame-types).
-    static let referenceLevelDivisor: Float = 10
-
     /// The sender's sample rate in hertz. Kept as sent; Tingra's mixer converts
     /// at its own intake, never here.
     let sampleRate: Double
@@ -33,7 +27,7 @@ struct ReceivedAudio: Equatable, Sendable {
         channels.first?.count ?? 0
     }
 
-    /// Copies NDI's planar float samples, dividing by ``referenceLevelDivisor``
+    /// Copies NDI's planar float samples, dividing by ``AudioLevel/fullScaleInNDI``
     /// unless the sender sends full-scale samples (Decision 68).
     ///
     /// - Parameters:
@@ -55,7 +49,7 @@ struct ReceivedAudio: Equatable, Sendable {
         guard channelCount > 0, sampleCount > 0, sampleRate > 0,
             channelStride >= sampleCount * MemoryLayout<Float>.stride
         else { return nil }
-        var scale: Float = takesFullScale ? 1 : 1 / referenceLevelDivisor
+        var scale: Float = takesFullScale ? 1 : 1 / AudioLevel.fullScaleInNDI
         let channels = (0..<channelCount).map { channel in
             let source = (data + channel * channelStride).assumingMemoryBound(to: Float.self)
             return [Float](unsafeUninitializedCapacity: sampleCount) { destination, initialized in

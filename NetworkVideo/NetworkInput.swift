@@ -28,7 +28,7 @@ final class NetworkInput: Input {
     /// `ndi:` and the source's full name.
     let id: InputID
 
-    /// The source's full NDI name, as NDI's own tools show it.
+    /// The source's own name, then its computer's (``NetworkSource/displayName``).
     let name: String
 
     /// A network feed.
@@ -57,6 +57,10 @@ final class NetworkInput: Input {
 
     /// Whether received samples pass unchanged, read by the receive thread per frame.
     private let takesFullScale = Atomic<Bool>(false)
+
+    /// The latest tally the host gave, kept while stopped so the next receiver
+    /// starts with it, and read by the receive thread (PLUGINS.md, Decision 63).
+    private let tally = Mutex<InputTally>(.unlit)
 
     /// The running session and the streams' consumers.
     private let state = Mutex<State>(State())
@@ -88,7 +92,7 @@ final class NetworkInput: Input {
     ///   - eventBus: The host's event bus.
     init(source: NetworkSource, runtime: NDIRuntime, clock: any EngineClock, eventBus: EventBus) {
         self.id = source.inputID
-        self.name = source.name
+        self.name = source.displayName
         self.source = source
         self.runtime = runtime
         self.clock = clock
@@ -107,6 +111,7 @@ final class NetworkInput: Input {
             clock: clock,
             eventBus: eventBus,
             takesFullScale: { [weak self] in self?.takesFullScale.load(ordering: .relaxed) ?? false },
+            tally: { [weak self] in self?.tally.withLock { $0 } ?? .unlit },
             deliverVideo: { [weak self] frame in self?.deliver(frame) },
             deliverAudio: { [weak self] audio in self?.deliver(audio) }
         )
@@ -190,5 +195,14 @@ final class NetworkInput: Input {
     func setParameters(_ parameters: [String: JSONValue]) async {
         let isOn = Self.fullScaleAudioParameter.isOn(in: parameters) ?? false
         takesFullScale.store(isOn, ordering: .relaxed)
+    }
+
+    /// Keeps where the input's picture is now. The receive thread passes it to
+    /// the source, so the source's own tally lamp lights; while the input is
+    /// stopped it waits for the next receiver.
+    ///
+    /// - Parameter tally: The input's tally.
+    func setTally(_ tally: InputTally) async {
+        self.tally.withLock { $0 = tally }
     }
 }

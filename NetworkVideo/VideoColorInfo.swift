@@ -53,6 +53,10 @@ struct VideoColorInfo: Equatable, Sendable {
         case bt2020
     }
 
+    /// The `ndi_color_info` element of a BT.709 frame, sent with the program's
+    /// frames so a receiver need not guess from their size.
+    static let bt709Metadata = #"<ndi_color_info transfer="bt_709" matrix="bt_709" primaries="bt_709"/>"#
+
     /// The YCbCr matrix.
     var matrix: Matrix
 

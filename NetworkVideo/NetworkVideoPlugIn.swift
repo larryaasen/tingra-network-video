@@ -13,9 +13,10 @@ import TingraEventBus
 import TingraPlugInKit
 
 /// Tingra Network Video, the bundle's principal class: NDI® sources on the
-/// local network as Tingra inputs (PLUGINS.md, Decisions 58–61, 69, and 70).
+/// local network as Tingra inputs, and the program as an NDI source (PLUGINS.md,
+/// Decisions 58–64, 69, and 70).
 ///
-/// At activation it loads NDI's runtime, starts watching for a refused Local
+/// At activation it loads NDI's runtime, registers the NDI output, starts watching for a refused Local
 /// Network permission, and waits up to a second for NDI's first list of
 /// sources, registering each as a `network` input. A thread then waits on
 /// NDI's change call for the life of the process, registering what arrives and
@@ -35,11 +36,22 @@ final class NetworkVideoPlugIn: BundledPlugIn {
     /// The plug-in's name, which carries no NDI mark (Decision 58).
     let name = "Tingra Network Video"
 
+    /// The switch that sends the test source, off by default. Its key is kept
+    /// in the operator's settings, so it never changes.
+    static let testSourceParameter = Parameter(
+        key: "sendsTestSource", name: "Send a Test Source", defaultIsOn: false)
+
     /// Loads NDI's runtime; injected for tests.
     private let loadRuntime: @Sendable () throws -> NDIRuntime
 
     /// Makes source discovery over a runtime; injected for tests.
     private let makeDiscovery: @Sendable (NDIRuntime) -> SourceDiscovery
+
+    /// Makes NDI's sender over a runtime; injected for tests.
+    private let makeSender: @Sendable (NDIRuntime, String, Int) -> (any ProgramSender)?
+
+    /// The sources this process sends, which its own discovery leaves out.
+    private let ownSources: OwnSources
 
     /// Whether to watch for a refused Local Network permission; off in tests.
     private let watchesLocalNetwork: Bool
@@ -55,13 +67,20 @@ final class NetworkVideoPlugIn: BundledPlugIn {
         var localNetwork: LocalNetworkMonitor?
         /// The task registering and unregistering inputs as sources change.
         var changes: Task<Void, Never>?
+        /// The test source, once NDI's runtime is loaded.
+        var testSource: TestSource?
     }
 
     /// Creates the plug-in the way the bundle loader does.
     init() {
         self.loadRuntime = { try NDIRuntime.load(environment: ProcessInfo.processInfo.environment) }
+        let ownSources = OwnSources()
+        self.ownSources = ownSources
         self.makeDiscovery = { runtime in
-            SourceDiscovery { NDIFinder(api: runtime.api) }
+            SourceDiscovery(ownSources: ownSources) { NDIFinder(api: runtime.api) }
+        }
+        self.makeSender = { runtime, name, frameRate in
+            NDISender(api: runtime.api, name: name, frameRate: frameRate)
         }
         self.watchesLocalNetwork = true
     }
@@ -71,16 +90,23 @@ final class NetworkVideoPlugIn: BundledPlugIn {
     /// - Parameters:
     ///   - loadRuntime: Loads NDI's runtime.
     ///   - makeDiscovery: Makes discovery over the runtime.
+    ///   - makeSender: Makes the sender for a source name and frame rate.
+    ///   - ownSources: Where the names sent under are recorded.
     init(
         loadRuntime: @escaping @Sendable () throws -> NDIRuntime,
-        makeDiscovery: @escaping @Sendable (NDIRuntime) -> SourceDiscovery
+        makeDiscovery: @escaping @Sendable (NDIRuntime) -> SourceDiscovery,
+        makeSender: @escaping @Sendable (NDIRuntime, String, Int) -> (any ProgramSender)? = { _, _, _ in nil },
+        ownSources: OwnSources = OwnSources()
     ) {
         self.loadRuntime = loadRuntime
         self.makeDiscovery = makeDiscovery
+        self.makeSender = makeSender
+        self.ownSources = ownSources
         self.watchesLocalNetwork = false
     }
 
-    /// Loads NDI's runtime and registers the sources already on the network.
+    /// Loads NDI's runtime, then registers the NDI output and the sources
+    /// already on the network.
     ///
     /// Never throws: a missing runtime or a finder NDI cannot make is reported
     /// as an `error` event and leaves the plug-in loaded with nothing
@@ -106,6 +132,13 @@ final class NetworkVideoPlugIn: BundledPlugIn {
         eventBus.event(
             "runtime.loaded", domain: Self.eventDomain,
             params: ["path": .string(runtime.path), "version": .string(runtime.version)])
+
+        await registerOutput(runtime: runtime, in: context)
+        let makeSender = makeSender
+        let testSource = TestSource(
+            clock: context.clock, eventBus: eventBus,
+            makeSender: { name, frameRate in makeSender(runtime, name, frameRate) })
+        running.withLock { $0.testSource = testSource }
 
         if watchesLocalNetwork {
             let monitor = LocalNetworkMonitor {
@@ -142,6 +175,44 @@ final class NetworkVideoPlugIn: BundledPlugIn {
         running.withLock {
             $0.discovery = discovery
             $0.changes = changes
+        }
+    }
+
+    /// The plug-in's own settings: the test source's switch, or nothing while
+    /// there is no NDI runtime to send it with.
+    var parameters: [Parameter] {
+        running.withLock { $0.testSource } == nil ? [] : [Self.testSourceParameter]
+    }
+
+    /// Switches the test source on or off (Decision 73).
+    ///
+    /// - Parameter parameters: The operator's settings.
+    func setParameters(_ parameters: [String: JSONValue]) async {
+        let isOn = Self.testSourceParameter.isOn(in: parameters) ?? false
+        await running.withLock { $0.testSource }?.setOn(isOn)
+    }
+
+    /// Registers the NDI output (Decision 62). A refusal is reported and leaves
+    /// the inputs working.
+    ///
+    /// - Parameters:
+    ///   - runtime: NDI's runtime.
+    ///   - context: The host's registries, bus, and clock.
+    private func registerOutput(runtime: NDIRuntime, in context: PlugInContext) async {
+        let makeSender = makeSender
+        let provider = NetworkOutputProvider(
+            ownSources: ownSources, clock: context.clock, eventBus: context.eventBus,
+            makeSender: { name, frameRate in makeSender(runtime, name, frameRate) })
+        do {
+            try await context.outputs.register(provider)
+        } catch {
+            context.eventBus.error(
+                "output.unavailable", domain: Self.eventDomain,
+                params: [
+                    "message": .string(
+                        "Tingra refused the NDI® output, so ndi: destinations cannot stream. Remove any other plug-in "
+                            + "that serves ndi: destinations, then reopen Tingra. The reason given: \(error)")
+                ])
         }
     }
 }
@@ -212,7 +283,7 @@ struct SourceRegistrar: Sendable {
         [
             "kind": .string(InputKind.network.rawValue),
             "id": .string(source.inputID.rawValue),
-            "name": .string(source.name),
+            "name": .string(source.displayName),
         ]
     }
 }
