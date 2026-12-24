@@ -12,6 +12,8 @@
 - An NDI source's own tally light now turns red when it is on program, and green when it is on preview.
 - Tingra now shows an NDI source's own name first, then its computer's, so a cut off name still reads.
 - You can now send test bars and a tone by turning on Send a Test Source in Tingra's Plug-in Settings.
+- The plug-in now needs Tingra's plug-in kit 0.2.0, and an older Tingra now says why it won't load it.
+- The license is now plain MIT, and a separate NDI terms file carries every term NDI's SDK license asks for.
 
 - Added the Xcode project, with the plug-in bundle, its unit tests, and NDI's MIT licensed headers.
 - Added scripts to copy in the local plug-in SDK, install the bundle into Tingra, and format the code.
@@ -23,3 +25,6 @@
 - Added testSource.unavailable, and output.tally for when receivers change a sent source's tally.
 - Added tests for the test source's picture, tone, and switch, and for a name already in use.
 - Added tests for overlapping output starts and stops, sound queue length, and receiver counts.
+- The plug-in bundle now carries its license.
+- Added a release script, with a rehearsal that needs no credentials and publishes nothing.
+- Added a Homebrew cask that installs the plug-in and NDI's runtime together.

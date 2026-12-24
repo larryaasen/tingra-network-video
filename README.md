@@ -39,7 +39,7 @@ The source is named `Tingra Test Bars`: 1280x720 color bars at 30 frames per sec
 
 ## Requirements
 
-- Tingra on macOS 15 or later, on Apple silicon.
+- A Tingra newer than 0.2.0, on macOS 15 or later, on Apple silicon. The plug-in is built for Tingra's plug-in kit 0.2, and `tingra-cli plug-ins` shows which kit your Tingra carries.
 - **NDI's runtime**, which this plug-in does not include. Install it with Homebrew:
 
   ```bash
@@ -101,4 +101,4 @@ The repo carries NDI's public headers in `NDI/include` under the MIT license sta
 
 ## License
 
-MIT for this repo's code, plus the terms of NDI's SDK license that apply to any distribution. See [LICENSE](LICENSE).
+The plug-in's own code is MIT licensed: see [LICENSE](LICENSE). Using or redistributing the plug-in is also subject to the terms that NDI's SDK license requires every distribution to carry, which protect NDI's software: see [NDI-TERMS.md](NDI-TERMS.md). Both apply. NDI's runtime, which the plug-in needs and does not include, is NDI's own software under NDI's own license.
