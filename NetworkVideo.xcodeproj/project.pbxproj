@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		4E5600000000000000000101 /* TingraPlugInSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 4E5600000000000000000501 /* TingraPlugInSDK */; };
 		4E5600000000000000000102 /* TingraPlugInSDK in Frameworks */ = {isa = PBXBuildFile; productRef = 4E5600000000000000000502 /* TingraPlugInSDK */; };
+		4E5600000000000000000103 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = 4E5600000000000000000205 /* LICENSE */; };
+		4E5600000000000000000104 /* NDI-TERMS.md in Resources */ = {isa = PBXBuildFile; fileRef = 4E5600000000000000000206 /* NDI-TERMS.md */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -16,6 +18,8 @@
 		4E5600000000000000000202 /* NetworkVideoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NetworkVideoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		4E5600000000000000000203 /* module.modulemap */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.module-map"; path = module.modulemap; sourceTree = "<group>"; };
 		4E5600000000000000000204 /* include */ = {isa = PBXFileReference; lastKnownFileType = folder; path = include; sourceTree = "<group>"; };
+		4E5600000000000000000205 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
+		4E5600000000000000000206 /* NDI-TERMS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "NDI-TERMS.md"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -78,6 +82,8 @@
 				4E5600000000000000000401 /* NetworkVideo */,
 				4E5600000000000000000402 /* NetworkVideoTests */,
 				4E5600000000000000000803 /* NDI */,
+				4E5600000000000000000205 /* LICENSE */,
+				4E5600000000000000000206 /* NDI-TERMS.md */,
 				4E5600000000000000000802 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -188,6 +194,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4E5600000000000000000103 /* LICENSE in Resources */,
+				4E5600000000000000000104 /* NDI-TERMS.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -22,9 +22,12 @@ NetworkVideo.xcodeproj     # One bundle target and one unit-test target
 NetworkVideo/              # The bundle's sources, flat, plus its Info.plist
 NetworkVideoTests/         # Swift Testing tests (they compile the bundle's sources)
 NDI/                       # NDI's headers (MIT) and the module map that imports them as CNDI
-scripts/                   # Build, install, and local SDK scripts
+scripts/                   # Build, install, local SDK, and release scripts
+packaging/                 # The Homebrew cask (homebrew/) and the release zip's README
 Dependencies/              # Git-ignored: a copy of the local development SDK
 CHANGELOG.md               # The release record (see Changelog)
+LICENSE                    # MIT, for this repo's code
+NDI-TERMS.md               # NDI's SDK terms, which apply beside LICENSE
 ```
 
 - Keep `NetworkVideo/` flat. Use a named subfolder only for a feature with more than one file, never a generic `Views/`, `Helpers/`, or `Utilities/`.
@@ -36,7 +39,7 @@ CHANGELOG.md               # The release record (see Changelog)
 - **Cite only NDI's public documentation (docs.ndi.video)**, never the manual or anything else bundled with the SDK, which NDI's license keeps confidential.
 - **No reverse engineering, packet capture, or protocol analysis of NDI.** Observe NDI only through its API.
 - **NDI's marks only say the plug-in is compatible**, each use with the trademark note in [README.md](README.md). The product's name never contains "NDI". Code identifiers that name NDI's own API (`NDIFinder`, the `ndi:` id prefix) are fine.
-- [LICENSE](LICENSE) is MIT for this repo's code plus NDI's §3d terms. Keep both parts.
+- [LICENSE](LICENSE) is the plain MIT text for this repo's code, with nothing added, so GitHub reads it as MIT. [NDI-TERMS.md](NDI-TERMS.md) carries NDI's §3d terms. Keep both files, and ship both in the bundle and the release zip.
 
 ## Vocabulary and names
 - Use Tingra's GLOSSARY.md terms exactly, in code, comments, commit messages, and event names: `input`, `program`, `preview`, `shot`, `output`, `destination`, `plug-in` (always hyphenated), `host`, `registry`. An NDI *source* stays a source, since that is NDI's own term at its protocol boundary; once registered it is an *input*.
@@ -117,13 +120,15 @@ CHANGELOG.md               # The release record (see Changelog)
 | Build the bundle | `xcodebuild build -project NetworkVideo.xcodeproj -scheme NetworkVideo -destination 'platform=macOS,arch=arm64'` |
 | Run the tests | same with `test` in place of `build` |
 | Build and install into Tingra's Plug-ins folder | `scripts/install.sh` (`--release` for a Release build) |
+| Rehearse a release | `scripts/release.sh --rehearse` (tests, builds, signs ad hoc, verifies, and zips into the git-ignored `dist/`, and renders the cask; needs no credentials and publishes nothing) |
+| Cut a release | `scripts/release.sh` (`--dry-run` prints the plan; see "Signing, versions, and releases") |
 | Format all Swift files | `scripts/format-swift.sh` |
 
 **The SDK reference.** Until `TingraPlugInSDK` is published, the project references the local package at `Dependencies/TingraPlugInSDK`, a git-ignored copy that `scripts/use-local-sdk.sh` makes, so no absolute path is ever committed. It is a copy, not a link, because Tingra's release scripts empty their `dist/`. After rebuilding the SDK, run the script again. Once the SDK is published, the project switches to the GitHub package and the copy goes away.
 
 ## Signing, versions, and releases
 - **Builds are signed ad hoc** (`CODE_SIGN_IDENTITY = "-"`), so anyone can build without an Apple Developer account. Never put a Team ID or a named identity in the project file. A setting personal to one developer goes in `Local.xcconfig`, which is git-ignored.
-- **A release is Developer ID signed and notarized** (Decision 66), and no script here does that yet. Never run `codesign` with a Developer ID identity, or `notarytool`, unless Larry asks for it in that turn.
+- **A release is Developer ID signed and notarized** (Decision 66) by `scripts/release.sh`, which also publishes the GitHub release and renders `packaging/homebrew/tingra-network-video.rb` into the Homebrew tap. Only `--rehearse` and `--dry-run` are safe to run unasked. Never run the script any other way, `codesign` with a Developer ID identity, or `notarytool`, unless Larry asks for it in that turn.
 - **The plug-in's version is `MARKETING_VERSION`** in the project file, the same in both targets and configurations. `com.moonwink.tingra.plug-in.kit-version` in `NetworkVideo/Info.plist` is a different number: the plug-in kit version the bundle is built for. Change it only when moving to another SDK.
 - This repo has no CI yet, since a runner cannot build the plug-in until `TingraPlugInSDK` is published. When CI is added, give every job `timeout-minutes` of 30 or less.
 
