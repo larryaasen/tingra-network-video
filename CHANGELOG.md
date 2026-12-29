@@ -14,6 +14,7 @@
 - You can now send test bars and a tone by turning on Send a Test Source in Tingra's Plug-in Settings.
 - The plug-in now needs Tingra's plug-in kit 0.2.0, and an older Tingra now says why it won't load it.
 - The license is now plain MIT, and a separate NDI terms file carries every term NDI's SDK license asks for.
+- Tingra's Plug-in Settings now shows NDI's trademark notice with a link to ndi.video.
 
 - Added the Xcode project, with the plug-in bundle, its unit tests, and NDI's MIT licensed headers.
 - Added scripts to copy in the local plug-in SDK, install the bundle into Tingra, and format the code.

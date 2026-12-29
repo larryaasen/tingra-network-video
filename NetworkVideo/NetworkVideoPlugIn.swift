@@ -36,6 +36,14 @@ final class NetworkVideoPlugIn: BundledPlugIn {
     /// The plug-in's name, which carries no NDI mark (Decision 58).
     let name = "Tingra Network Video"
 
+    /// NDI's trademark notice and its site, which Tingra shows with the
+    /// plug-in's settings and in its plug-in listing (Decision 74). NDI's
+    /// public documentation asks a product that uses NDI to carry both.
+    let attributions = [
+        PlugInAttribution(
+            text: "NDI® is a registered trademark of Vizrt NDI AB.", url: URL(string: NDIRuntime.downloadPage))
+    ]
+
     /// The switch that sends the test source, off by default. Its key is kept
     /// in the operator's settings, so it never changes.
     static let testSourceParameter = Parameter(

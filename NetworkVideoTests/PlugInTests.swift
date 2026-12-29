@@ -23,6 +23,22 @@ struct PlugInTests {
         #expect(NetworkVideoPlugIn.eventDomain.rawValue == plugIn.id.rawValue)
     }
 
+    @Test("The plug-in carries NDI's trademark notice once, with a link to NDI's site")
+    func attribution() throws {
+        let plugIn = NetworkVideoPlugIn()
+        #expect(plugIn.attributions.count == 1)
+        let attribution = try #require(plugIn.attributions.first)
+        #expect(attribution.text == "NDI® is a registered trademark of Vizrt NDI AB.")
+        #expect(attribution.url == URL(string: "https://ndi.video"))
+        #expect(attribution.url != nil)
+    }
+
+    @Test("The notice reaches Tingra through the kit's protocol, not only the class")
+    func attributionThroughTheProtocol() {
+        let plugIn: any PlugIn = NetworkVideoPlugIn()
+        #expect(plugIn.attributions.map(\.text) == ["NDI® is a registered trademark of Vizrt NDI AB."])
+    }
+
     @Test("Without NDI's runtime, nothing is registered and the error names the fix")
     func missingRuntime() async throws {
         let bus = EventBus()
