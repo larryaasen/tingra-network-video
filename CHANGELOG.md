@@ -29,3 +29,4 @@
 - The plug-in bundle now carries its license.
 - Added a release script, with a rehearsal that needs no credentials and publishes nothing.
 - Added a Homebrew cask that installs the plug-in and NDI's runtime together.
+- The project now builds against the published TingraPlugInSDK 0.2.0, with no local copy to make first.

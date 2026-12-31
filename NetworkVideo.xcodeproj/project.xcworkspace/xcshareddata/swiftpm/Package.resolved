@@ -1,0 +1,15 @@
+{
+  "originHash" : "93dcbd308e38ee8d8e08e22bbe3f4f863ea1b1a428e40f796499b01d9222b6b3",
+  "pins" : [
+    {
+      "identity" : "tingra-plug-in-sdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/larryaasen/tingra-plug-in-sdk",
+      "state" : {
+        "revision" : "d7b2b16233cece65d2c08fe115294bc1ed2eb838",
+        "version" : "0.2.0"
+      }
+    }
+  ],
+  "version" : 3
+}

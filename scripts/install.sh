@@ -33,11 +33,6 @@ for argument in "$@"; do
     esac
 done
 
-if [[ ! -e "$repo_root/Dependencies/TingraPlugInSDK/Package.swift" ]]; then
-    print -u2 "error: the TingraPlugInSDK package is not linked. Run scripts/use-local-sdk.sh first."
-    exit 1
-fi
-
 derived_data="$repo_root/build/DerivedData"
 plug_ins_folder="$HOME/Library/Application Support/Tingra/Plug-ins"
 product="$derived_data/Build/Products/$configuration/NetworkVideo.tingraplugin"

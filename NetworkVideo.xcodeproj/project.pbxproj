@@ -176,7 +176,7 @@
 			mainGroup = 4E5600000000000000000801;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				4E5600000000000000000C01 /* XCLocalSwiftPackageReference "Dependencies/TingraPlugInSDK" */,
+				4E5600000000000000000C01 /* XCRemoteSwiftPackageReference "tingra-plug-in-sdk" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 4E5600000000000000000802 /* Products */;
@@ -377,22 +377,26 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		4E5600000000000000000C01 /* XCLocalSwiftPackageReference "Dependencies/TingraPlugInSDK" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = Dependencies/TingraPlugInSDK;
+/* Begin XCRemoteSwiftPackageReference section */
+		4E5600000000000000000C01 /* XCRemoteSwiftPackageReference "tingra-plug-in-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/larryaasen/tingra-plug-in-sdk";
+			requirement = {
+				kind = exactVersion;
+				version = 0.2.0;
+			};
 		};
-/* End XCLocalSwiftPackageReference section */
+/* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		4E5600000000000000000501 /* TingraPlugInSDK */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 4E5600000000000000000C01 /* XCLocalSwiftPackageReference "Dependencies/TingraPlugInSDK" */;
+			package = 4E5600000000000000000C01 /* XCRemoteSwiftPackageReference "tingra-plug-in-sdk" */;
 			productName = TingraPlugInSDK;
 		};
 		4E5600000000000000000502 /* TingraPlugInSDK */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 4E5600000000000000000C01 /* XCLocalSwiftPackageReference "Dependencies/TingraPlugInSDK" */;
+			package = 4E5600000000000000000C01 /* XCRemoteSwiftPackageReference "tingra-plug-in-sdk" */;
 			productName = TingraPlugInSDK;
 		};
 /* End XCSwiftPackageProductDependency section */

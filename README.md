@@ -73,29 +73,17 @@ tingra-cli devices --type network
 
 ## Build from source
 
-You need Xcode 27.2 or later and Tingra's plug-in SDK.
+You need Xcode 27.2 or later. The first build fetches Tingra's plug-in SDK, [TingraPlugInSDK](https://github.com/larryaasen/tingra-plug-in-sdk), from GitHub.
 
-1. Until the SDK is published, build a development copy in a Tingra checkout beside this one:
+Build, test, and install:
 
-   ```bash
-   ../tingra/scripts/release-sdk.sh --build-only
-   ```
+```bash
+xcodebuild test -project NetworkVideo.xcodeproj -scheme NetworkVideo -destination 'platform=macOS,arch=arm64'
+```
 
-2. Copy it into this repo (the copy is git-ignored):
-
-   ```bash
-   scripts/use-local-sdk.sh
-   ```
-
-3. Build, test, and install:
-
-   ```bash
-   xcodebuild test -project NetworkVideo.xcodeproj -scheme NetworkVideo -destination 'platform=macOS,arch=arm64'
-   ```
-
-   ```bash
-   scripts/install.sh
-   ```
+```bash
+scripts/install.sh
+```
 
 The repo carries NDI's public headers in `NDI/include` under the MIT license stated in each, and nothing else from NDI's SDK. NDI's documentation is at [docs.ndi.video](https://docs.ndi.video).
 
