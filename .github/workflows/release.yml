@@ -1,0 +1,244 @@
+# The Tingra Network Video release, run in CI. One manual dispatch does every
+# step scripts/release.sh does:
+#
+#   1. set the version, close CHANGELOG.md's "# Next" under its heading, and
+#      commit both,
+#   2. run the tests and build the Release bundle (arm64),
+#   3. sign it with the Developer ID identity, verify it, notarize it, staple
+#      it, and zip it with its README, license, and NDI terms,
+#   4. push the branch and the tag v<version>, and create the GitHub release,
+#   5. render packaging/homebrew/tingra-network-video.rb into the
+#      larryaasen/homebrew-tingra tap and push it, and
+#   6. reopen the branch on the next -dev version.
+#
+# The job is a thin wrapper: it prepares a throwaway signing keychain and then
+# runs `scripts/release.sh --yes`, the same script used locally, so CI and a
+# hand-cut release cannot drift. Re-running with the same version resumes
+# rather than duplicating.
+#
+# There is no separate test gate, since the script runs the tests itself before
+# it signs anything, and no `push: tags` trigger, since the tag is an output of
+# this workflow, not an input to it.
+#
+# Required repository secrets (Settings → Secrets and variables → Actions).
+# Each holds the same value as the secret of the same name on larryaasen/tingra:
+#
+#   TINGRA_RELEASE_TOKEN     PAT with Contents: read/write on BOTH
+#                            larryaasen/tingra-network-video and
+#                            larryaasen/homebrew-tingra. GITHUB_TOKEN cannot
+#                            reach the second repo.
+#   TINGRA_CERT_P12          base64 of the Developer ID Application .p12
+#   TINGRA_CERT_PASSWORD     its export password
+#   TINGRA_SIGN_ID           "Developer ID Application: … (TEAMID)"
+#   TINGRA_NOTARY_KEY_P8     base64 of the App Store Connect API key (.p8)
+#   TINGRA_NOTARY_KEY_ID     that key's Key ID
+#
+# Optional:
+#
+#   TINGRA_NOTARY_ISSUER_ID  the API key's Issuer ID (a UUID). Required for a
+#                            *Team* API key; notarytool rejects it for an
+#                            *Individual* key, so leave the secret unset there.
+#
+# The notarization credential differs from a local run: TINGRA_NOTARY_PROFILE
+# names a `notarytool store-credentials` profile in the developer's own
+# keychain, which no runner has. CI recreates that profile from the API key in
+# the throwaway keychain below, and points the script at it with
+# TINGRA_NOTARY_KEYCHAIN.
+#
+# Nothing personal is committed: the Team ID reaches the job only inside
+# TINGRA_SIGN_ID, which Actions masks in the public log. Never echo an identity
+# list.
+
+name: Release Tingra Network Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, MAJOR.MINOR.PATCH. Blank = the project's version with any -dev suffix dropped."
+        required: false
+        type: string
+      dev_bump:
+        description: "Reopen the branch on the next -dev version after publishing"
+        required: false
+        default: true
+        type: boolean
+      dry_run:
+        description: "Rehearse: run every preflight and print the plan, change nothing"
+        required: false
+        default: false
+        type: boolean
+
+# One release at a time; never cancel one in flight, since a cancelled run can
+# leave a pushed tag without a published release.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # The Xcode the plug-in SDK is built with, pinned because the image's default
+  # is older.
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+  # A local label for the keychain profile this job creates — not a secret, and
+  # unrelated to the developer's own profile name.
+  TINGRA_NOTARY_PROFILE: tingra-ci-notary
+
+jobs:
+  release:
+    name: Test, build, sign, notarize, publish & tap
+    runs-on: xcode-27
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      # First, before the checkout: an absent TINGRA_RELEASE_TOKEN would
+      # otherwise surface as an opaque git authentication failure.
+      - name: Check the release secrets are configured
+        env:
+          TINGRA_RELEASE_TOKEN: ${{ secrets.TINGRA_RELEASE_TOKEN }}
+          TINGRA_CERT_P12: ${{ secrets.TINGRA_CERT_P12 }}
+          TINGRA_CERT_PASSWORD: ${{ secrets.TINGRA_CERT_PASSWORD }}
+          TINGRA_SIGN_ID: ${{ secrets.TINGRA_SIGN_ID }}
+          TINGRA_NOTARY_KEY_P8: ${{ secrets.TINGRA_NOTARY_KEY_P8 }}
+          TINGRA_NOTARY_KEY_ID: ${{ secrets.TINGRA_NOTARY_KEY_ID }}
+          TINGRA_NOTARY_ISSUER_ID: ${{ secrets.TINGRA_NOTARY_ISSUER_ID }}
+        run: |
+          # Stop here rather than three quarters of the way through a release.
+          missing=()
+          for name in TINGRA_RELEASE_TOKEN TINGRA_CERT_P12 TINGRA_CERT_PASSWORD \
+                      TINGRA_SIGN_ID TINGRA_NOTARY_KEY_P8 TINGRA_NOTARY_KEY_ID; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::missing required repository secrets: ${missing[*]} — see the header of .github/workflows/release.yml"
+            exit 1
+          fi
+          # An issuer ID that is not a UUID reaches notarytool as a usage error
+          # with no indication of which secret is wrong. Two things produce
+          # one: pasting the Key ID instead of the Issuer ID, and an Individual
+          # API key, which has no issuer at all.
+          if [ -n "$TINGRA_NOTARY_ISSUER_ID" ] &&
+             ! [[ "$TINGRA_NOTARY_ISSUER_ID" =~ ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$ ]]; then
+            echo "::error::TINGRA_NOTARY_ISSUER_ID is not a UUID. It must be the Issuer ID shown above the key table on the App Store Connect API page (Team Keys tab), not the Key ID, which is TINGRA_NOTARY_KEY_ID. For an Individual API key, delete this secret."
+            exit 1
+          fi
+          echo "all required release secrets are present."
+
+      - uses: actions/checkout@v7
+        with:
+          # Tags are needed: release.sh refuses a version that already
+          # shipped, and a shallow clone has none of them to check against.
+          fetch-depth: 0
+          # The PAT, not GITHUB_TOKEN — the same credential pushes the version
+          # commit and tag here and the rendered cask to the tap repo.
+          token: ${{ secrets.TINGRA_RELEASE_TOKEN }}
+
+      - name: Configure git and gh
+        env:
+          GH_TOKEN: ${{ secrets.TINGRA_RELEASE_TOKEN }}
+        run: |
+          # The Actions bot identity, not a person's: nothing personal to one
+          # developer belongs in a public commit, and an address is exactly
+          # that. release.sh authors the tap commit with whatever is configured
+          # here.
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The tap is a second clone in a temp directory, which does not
+          # inherit the per-repo credentials actions/checkout wrote — hence
+          # gh's global credential helper.
+          gh auth setup-git --hostname github.com
+
+      - name: Prepare the signing keychain
+        env:
+          CERT_P12: ${{ secrets.TINGRA_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.TINGRA_CERT_PASSWORD }}
+          NOTARY_KEY_P8: ${{ secrets.TINGRA_NOTARY_KEY_P8 }}
+          NOTARY_KEY_ID: ${{ secrets.TINGRA_NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.TINGRA_NOTARY_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/tingra-signing.keychain-db"
+          KEYCHAIN_PW="$(uuidgen)"
+          security create-keychain -p "$KEYCHAIN_PW" "$KEYCHAIN"
+          # Six-hour idle timeout, no lock on sleep: notarization can be slow,
+          # and a relocked keychain mid-release ends in an opaque -60008.
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PW" "$KEYCHAIN"
+
+          # Never print the identity the .p12 contains — the certificate's
+          # common name carries the Team ID and this log is public.
+          CERT_FILE="$RUNNER_TEMP/application.p12"
+          printf '%s' "$CERT_P12" | base64 --decode > "$CERT_FILE"
+          security import "$CERT_FILE" -k "$KEYCHAIN" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          rm -f "$CERT_FILE"
+          echo "imported the application identity."
+
+          # Let codesign use the imported key without a UI prompt, and put the
+          # keychain in the search list ahead of the existing ones.
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PW" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+
+          # Recreate the notarytool keychain profile from the App Store Connect
+          # API key. store-credentials validates the credentials as it writes,
+          # so bad keys stop the release here rather than after the bundle is
+          # built.
+          KEY_FILE="$RUNNER_TEMP/notary-key.p8"
+          printf '%s' "$NOTARY_KEY_P8" | base64 --decode > "$KEY_FILE"
+          # --issuer is required for a Team API key and rejected for an
+          # Individual one, so it follows the secret rather than being fixed.
+          issuer_arg=()
+          if [ -n "${NOTARY_ISSUER_ID:-}" ]; then
+            issuer_arg=(--issuer "$NOTARY_ISSUER_ID")
+          fi
+          if ! xcrun notarytool store-credentials "$TINGRA_NOTARY_PROFILE" \
+            --key "$KEY_FILE" \
+            --key-id "$NOTARY_KEY_ID" \
+            "${issuer_arg[@]+"${issuer_arg[@]}"}" \
+            --keychain "$KEYCHAIN"; then
+            rm -f "$KEY_FILE"
+            # Apple's own message names no input, and all three are masked
+            # here, so list what can produce it.
+            echo "::error::Apple rejected the notarization credentials. Check, in order: (1) an Individual API key must have NO issuer, so delete TINGRA_NOTARY_ISSUER_ID; a Team key must have the exact Issuer ID from the App Store Connect API page. (2) TINGRA_NOTARY_KEY_ID must be the Key ID in the key's file name, AuthKey_<KEYID>.p8. (3) TINGRA_NOTARY_KEY_P8 must be the base64 of that whole .p8 file."
+            exit 1
+          fi
+          rm -f "$KEY_FILE"
+
+          # notarytool reads the login keychain unless told otherwise, so the
+          # release script has to be pointed at this one.
+          echo "TINGRA_NOTARY_KEYCHAIN=$KEYCHAIN" >> "$GITHUB_ENV"
+
+      - name: Cut, publish and tap the release
+        env:
+          GH_TOKEN: ${{ secrets.TINGRA_RELEASE_TOKEN }}
+          TINGRA_SIGN_ID: ${{ secrets.TINGRA_SIGN_ID }}
+          TINGRA_RELEASE_BRANCH: ${{ github.ref_name }}
+          # Read into the shell rather than interpolated into it: a dispatch
+          # input is untrusted text and `${{ }}` in a run block is substituted
+          # before bash ever sees it.
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_DEV_BUMP: ${{ inputs.dev_bump }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=(--yes)
+          if [ -n "$INPUT_VERSION" ]; then
+            args+=(--version "$INPUT_VERSION")
+          fi
+          if [ "$INPUT_DEV_BUMP" != "true" ]; then
+            args+=(--no-dev-bump)
+          fi
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          scripts/release.sh "${args[@]}"
+
+      # A copy of what shipped, kept with the run for after-the-fact
+      # inspection. The release itself already carries it; `dist/` is empty on
+      # a dry run.
+      - name: Upload the artifact
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: tingra-network-video-arm64
+          if-no-files-found: ignore
+          path: dist/*.zip

@@ -33,7 +33,7 @@
 #   scripts/release.sh                  # prompt, build, publish
 #   scripts/release.sh --version 0.1.0  # skip the version prompt
 #   scripts/release.sh --no-dev-bump    # skip step 8
-#   scripts/release.sh --yes            # never prompt
+#   scripts/release.sh --yes            # never prompt (what the release workflow runs)
 #
 # --rehearse needs no credentials, no GitHub access, and no clean tree. It runs
 # steps 4, 5, and 7 on the tree as it is, always signing ad hoc even when

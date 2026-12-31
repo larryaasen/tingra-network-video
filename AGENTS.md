@@ -22,6 +22,7 @@ NetworkVideo.xcodeproj     # One bundle target and one unit-test target
 NetworkVideo/              # The bundle's sources, flat, plus its Info.plist
 NetworkVideoTests/         # Swift Testing tests (they compile the bundle's sources)
 NDI/                       # NDI's headers (MIT) and the module map that imports them as CNDI
+.github/workflows/         # The release workflow
 scripts/                   # Install, format, and release scripts
 packaging/                 # The Homebrew cask (homebrew/) and the release zip's README
 CHANGELOG.md               # The release record (see Changelog)
@@ -119,7 +120,7 @@ NDI-TERMS.md               # NDI's SDK terms, which apply beside LICENSE
 | Run the tests | same with `test` in place of `build` |
 | Build and install into Tingra's Plug-ins folder | `scripts/install.sh` (`--release` for a Release build) |
 | Rehearse a release | `scripts/release.sh --rehearse` (tests, builds, signs ad hoc, verifies, and zips into the git-ignored `dist/`, and renders the cask; needs no credentials and publishes nothing) |
-| Cut a release | `scripts/release.sh` (`--dry-run` prints the plan; see "Signing, versions, and releases") |
+| Cut a release | the `Release Tingra Network Video` workflow, which runs `scripts/release.sh --yes` (its `dry_run` input prints the plan; see "Signing, versions, and releases") |
 | Format all Swift files | `scripts/format-swift.sh` |
 
 **The SDK reference.** The project references the published `TingraPlugInSDK` package, `https://github.com/larryaasen/tingra-plug-in-sdk`, at one exact version, and the project's `Package.resolved` is tracked. `scripts/release.sh` reads the SDK version from that file and refuses a bundle whose `kit-version` names another. Moving to another SDK means changing the version in the project file, `Package.resolved`, and `kit-version` together.
@@ -128,7 +129,8 @@ NDI-TERMS.md               # NDI's SDK terms, which apply beside LICENSE
 - **Builds are signed ad hoc** (`CODE_SIGN_IDENTITY = "-"`), so anyone can build without an Apple Developer account. Never put a Team ID or a named identity in the project file. A setting personal to one developer goes in `Local.xcconfig`, which is git-ignored.
 - **A release is Developer ID signed and notarized** (Decision 66) by `scripts/release.sh`, which also publishes the GitHub release and renders `packaging/homebrew/tingra-network-video.rb` into the Homebrew tap. Only `--rehearse` and `--dry-run` are safe to run unasked. Never run the script any other way, `codesign` with a Developer ID identity, or `notarytool`, unless Larry asks for it in that turn.
 - **The plug-in's version is `MARKETING_VERSION`** in the project file, the same in both targets and configurations. `com.moonwink.tingra.plug-in.kit-version` in `NetworkVideo/Info.plist` is a different number: the plug-in kit version the bundle is built for. Change it only when moving to another SDK.
-- This repo has no CI yet. When CI is added, give every job `timeout-minutes` of 30 or less.
+- **A release runs in GitHub Actions**, from `.github/workflows/release.yml`, a thin wrapper over `scripts/release.sh --yes`, so the CI and local paths cannot drift. The signing certificate and the notary key live in the repo's secrets, which the workflow's header lists. Dispatching it with `dry_run` is safe to do unasked. Never dispatch it without `dry_run` unless Larry asks for it in that turn.
+- This repo has no test CI yet: the release workflow runs the tests itself. Every CI job carries `timeout-minutes` of 30 or less.
 
 ## Changelog
 
