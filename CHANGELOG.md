@@ -30,3 +30,4 @@
 - Added a release script, with a rehearsal that needs no credentials and publishes nothing.
 - Added a Homebrew cask that installs the plug-in and NDI's runtime together.
 - The project now builds against the published TingraPlugInSDK 0.2.0, with no local copy to make first.
+- Added a release workflow, so a release is signed, notarized, and published from GitHub Actions.
